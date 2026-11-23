@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Tap log{% endblock %}
+{% block content %}
+<h1>Tap log</h1>
+<div class="card wrap"><table>
+<tr><th>Time</th><th>Student</th><th>Card UID</th><th>Class</th><th>Device</th><th>Result</th></tr>
+{% for r in rows %}<tr><td>{{ r.tapped_at }}</td><td>{{ r.full_name or r.student_id or '-' }}</td><td class="mute">{{ r.card_uid }}</td>
+<td>{{ r.class_name or '-' }}</td><td class="mute">{{ r.device }}</td><td><span class="pill {{ r.result }}">{{ r.result }}</span></td></tr>
+{% else %}<tr><td colspan="6" class="mute">Nothing yet.</td></tr>{% endfor %}</table></div>
+<p class="mute">OK = attendance recorded, DUP = already tapped this session, NOSESS = no session open, NOENR = not enrolled in the open class, UID = card UID does not match, UNK = unknown student.</p>
+{% endblock %}

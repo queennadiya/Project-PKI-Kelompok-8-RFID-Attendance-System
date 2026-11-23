@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="card">
+<h2 style="margin-top:0">Current session</h2>
+{% if active %}
+  <p><b>{{ active.class_name }}</b> <span class="mute">started {{ active.started_at }}</span> - cards tapped now count for this class.</p>
+  <form method="post" action="{{ url_for('session_end') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost">End session</button></form>
+{% else %}
+  <p class="mute">No session is open. Taps will be rejected until you start one.</p>
+{% endif %}
+<form method="post" action="{{ url_for('session_start') }}" style="display:flex;gap:8px;margin-top:10px;max-width:420px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <select name="class_id">{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+  <button>Start session</button></form>
+</div>
+<div class="card wrap"><h2 style="margin-top:0">Classes</h2>
+<table><tr><th>Class</th><th>Schedule</th><th>Enrolled</th><th>Sessions held</th><th>Average attendance</th></tr>
+{% for c in classes %}<tr><td>{{ c.name }}</td><td>{{ c.schedule }}</td><td>{{ c.enrolled }}</td><td>{{ c.sessions }}</td>
+<td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i style="width:{{ c.pct }}%"></i></div>{{ c.pct }}%</div></td></tr>{% endfor %}</table></div>
+<div class="card wrap"><h2 style="margin-top:0">Latest taps</h2>
+<table><tr><th>Time</th><th>Student</th><th>Result</th></tr>
+{% for r in recent %}<tr><td>{{ r.tapped_at }}</td><td>{{ r.full_name or r.student_id or '-' }}</td><td><span class="pill {{ r.result }}">{{ r.result }}</span></td></tr>
+{% else %}<tr><td colspan="3" class="mute">No taps yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

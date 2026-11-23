@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}{{ s.full_name }}{% endblock %}
+{% block content %}
+<h1>{{ s.full_name }}</h1>
+<div class="card"><h2 style="margin-top:0">Personal information</h2>
+<dl><dt>Full name</dt><dd>{{ s.full_name }}</dd><dt>Student ID</dt><dd>{{ s.student_id }}</dd>
+<dt>Place, date of birth</dt><dd>{{ s.birth_place }}, {{ s.birth_date }}</dd><dt>Gender</dt><dd>{{ s.gender }}</dd>
+<dt>Address</dt><dd>{{ s.address }}</dd><dt>Email</dt><dd>{{ s.email }}</dd><dt>Phone</dt><dd>{{ s.phone }}</dd>
+<dt>Major</dt><dd>{{ s.major }}, intake {{ s.intake_year }}</dd>
+<dt>Classes</dt><dd>{{ stats|map(attribute='name')|join(', ') or '-' }}</dd>
+<dt>Biodata</dt><dd style="white-space:pre-line">{{ s.biodata }}</dd>
+{% if session.role == 'admin' %}<dt>Card UID</dt><dd>{{ s.card_uid or 'not registered yet (registers on first tap)' }}
+{% if s.card_uid %}<form class="inline" method="post" action="{{ url_for('card_reset', sid=s.student_id) }}" style="margin-left:10px"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost">Forget card</button></form>{% endif %}</dd>{% endif %}</dl></div>
+<div class="card wrap"><h2 style="margin-top:0">Attendance - overall {{ overall }}%</h2>
+<table><tr><th>Class</th><th>Lecturer</th><th>Present</th><th>Percentage</th></tr>
+{% for c in stats %}<tr><td>{{ c.name }}</td><td>{{ c.lecturer }}</td><td>{{ c.present }} / {{ c.total }}</td>
+<td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i style="width:{{ c.pct }}%"></i></div>{{ c.pct }}%</div></td></tr>
+{% else %}<tr><td colspan="4" class="mute">Not enrolled in any class.</td></tr>{% endfor %}</table></div>
+{% if session.role == 'admin' %}
+<div class="card"><h2 style="margin-top:0">Assign classes</h2>
+<form method="post" action="{{ url_for('set_classes', sid=s.student_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+{% for c in all_classes %}<label style="display:block"><input type="checkbox" name="class_id" value="{{ c.id }}" {{ 'checked' if c.id in enrolled }}> {{ c.name }}</label>{% endfor %}
+<p><button>Save</button></p></form></div>
+{% endif %}
+<div class="card wrap"><h2 style="margin-top:0">Tap history</h2>
+<table><tr><th>Time</th><th>Class</th></tr>
+{% for t in taps %}<tr><td>{{ t.tapped_at }}</td><td>{{ t.class_name }}</td></tr>{% else %}<tr><td colspan="2" class="mute">No attendance yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

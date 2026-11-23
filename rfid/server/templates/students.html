@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Students{% endblock %}
+{% block content %}
+<h1>Students</h1>
+<div class="card wrap"><table>
+<tr><th>Student ID</th><th>Name</th><th>Classes</th><th>Overall attendance</th><th>Card</th></tr>
+{% for s in students %}<tr>
+<td><a href="{{ url_for('student_page', sid=s.student_id) }}">{{ s.student_id }}</a></td><td>{{ s.full_name }}</td>
+<td>{{ s.classes|join(', ') or '-' }}</td>
+<td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i style="width:{{ s.overall }}%"></i></div>{{ s.overall }}%</div></td>
+<td class="mute">{{ s.card_uid or 'not issued' }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
