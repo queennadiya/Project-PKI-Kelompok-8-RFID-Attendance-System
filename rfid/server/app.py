@@ -10,6 +10,7 @@ import ascon
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "attendance.db")
 KEY = bytes.fromhex(open(os.path.join(BASE, "keys", "ascon.key")).read().strip())
+VERBOSE = True   # print crypto details in the app.py window (useful for the report / demo)
 SIGNER = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(open(os.path.join(BASE, "keys", "ed25519.priv")).read().strip()))
 
 app = Flask(__name__)
@@ -233,6 +234,8 @@ def reply(status, req_nonce, name="", cls="", when=""):
     ct = ascon.encrypt(KEY, rn, req_nonce, text)
     # EdDSA: the server signs (request nonce + reply); the ESP32 only holds the PUBLIC key
     sig = SIGNER.sign(req_nonce + text)
+    if VERBOSE:
+        print("[SERVER] reply: %s | Ed25519 signature: %s" % (text.decode(), sig.hex().upper()), flush=True)
     return rn.hex() + "." + ct.hex() + "." + sig.hex()
 
 
@@ -248,7 +251,10 @@ def api_tap():
     if len(nonce) != 16 or not (16 < len(blob) <= 200) or len(dev) > 24: return "bad request", 400
 
     pt = ascon.decrypt(KEY, nonce, dev.encode(), blob)
-    if pt is None: return "forbidden", 403            # wrong key or tampered packet
+    if pt is None:                                    # wrong key or tampered packet
+        if VERBOSE: print("[SERVER] ASCON tag INVALID (message altered or wrong key) -> HTTP 403", flush=True)
+        return "forbidden", 403
+    if VERBOSE: print("[SERVER] ASCON tag VALID | nonce %s | plaintext: %s" % (n_hex.upper(), pt.decode("ascii", "replace")), flush=True)
 
     db = get_db()
     t = now()
@@ -256,6 +262,7 @@ def api_tap():
         db.execute("INSERT INTO seen_nonces VALUES(?,?)", (n_hex.lower(), t))
         db.commit()
     except sqlite3.IntegrityError:
+        if VERBOSE: print("[SERVER] nonce already used -> replay rejected, HTTP 409", flush=True)
         return "replay", 409
 
     f = pt.decode("ascii", "replace").split("|")
